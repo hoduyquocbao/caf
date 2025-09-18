@@ -19,7 +19,7 @@ export interface Logger {
      * @description Ghi một thông điệp log với một cấp độ nghiêm trọng cụ thể.
      * @param {Level} level - Cấp độ nghiêm trọng của thông điệp (DEBUG, INFO, etc.).
      * @param {string} message - Nội dung của thông điệp cần ghi.
-     * @param {any[]} [args] - Các tham số bổ sung tùy chọn để ghi kèm với thông điệp.
+     * @param {unknown[]} [args] - Các tham số bổ sung tùy chọn để ghi kèm, sử dụng 'unknown' để an toàn kiểu.
      */
-    log(level: Level, message: string, ...args: any[]): void;
+    log(level: Level, message: string, ...args: unknown[]): void;
 }

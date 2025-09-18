@@ -9,12 +9,12 @@ import { Context } from '../core';
 import { Clock } from '../utilities';
 import { Configuration } from '../configuration';
 import { Console as Logger } from '../logging';
-import { Index, Quadtree } from '../spatial';
+import { Quadtree } from '../spatial';
 import { Manager as AssetManager } from '../assets';
 import { Schema } from '../schema';
 import { Manager as InteractionManager } from '../interaction';
 import { Manager as SystemManager } from '../systems';
-import { Renderer, Canvas, Viewport } from '../rendering';
+import { Canvas, Viewport } from '../rendering'; // 'Renderer' protocol is not directly used here.
 import { Messenger } from '../events';
 import { History } from '../history';
 import { Engine as SimulationEngine } from '../simulation';
@@ -48,6 +48,8 @@ export class Workspace {
     // Chú thích: Phương thức private để khởi tạo và đăng ký tất cả các dịch vụ.
     private setup(canvasElement: HTMLCanvasElement): void {
         // Khởi tạo tất cả các dịch vụ và manager.
+        // `Index` và `Renderer` là các interface được triển khai bởi Quadtree và Canvas,
+        // nên chúng không cần được khởi tạo trực tiếp.
         const servicesToRegister = [
             new Context(),
             new Configuration(),
@@ -59,8 +61,8 @@ export class Workspace {
             new InteractionManager(),
             new SystemManager(),
             new Viewport(),
-            new Canvas(canvasElement), // Renderer cụ thể được khởi tạo với canvas element.
-            new Quadtree({ x: -5000, y: -5000, width: 10000, height: 10000 }, 4), // Ví dụ về bounds cho spatial index.
+            new Canvas(canvasElement),
+            new Quadtree({ x: -5000, y: -5000, width: 10000, height: 10000 }, 4),
             new SimulationEngine(),
             new PluginManager(),
             new PersistenceManager(),
@@ -74,26 +76,17 @@ export class Workspace {
 
         // TODO: Đăng ký các system cụ thể vào SystemManager.
         // Ví dụ: systemManager.register(new RenderSystem(this));
-        //        systemManager.register(new MovementSystem(this));
 
         // Khởi tạo các system đã đăng ký.
         this.services.resolve(SystemManager)!.initialize(this);
     }
 
-    // Chú thích: Vòng lặp chính của ứng dụng, được gọi liên tục bằng requestAnimationFrame.
+    // Chú thích: Vòng lặp chính của ứng dụng.
     private loop(): void {
-        // Nếu không ở trạng thái 'running', dừng vòng lặp.
         if (!this.running) return;
-
-        // Tính toán delta time từ lần gọi trước.
         const delta = this._clock.tick();
-        // Lấy SystemManager từ locator.
         const systemManager = this.services.resolve(SystemManager)!;
-
-        // Cập nhật tất cả các system.
         systemManager.update(delta, this);
-
-        // Yêu cầu trình duyệt gọi lại hàm loop ở frame tiếp theo.
         requestAnimationFrame(() => this.loop());
     }
 
@@ -114,7 +107,6 @@ export class Workspace {
      */
     public shutdown(): void {
         this.running = false;
-        // Gọi phương thức destroy của tất cả các system.
         this.services.resolve(SystemManager)!.destroy(this);
     }
 }

@@ -9,6 +9,7 @@ import { Context, Entity } from '../core';
 import { Service } from '../services';
 import { Status } from './status';
 import { Runner } from './runner';
+// Các component Linkable và Valuable sẽ cần thiết khi triển khai logic duyệt đồ thị.
 import { Executableable, Stateable, Linkable, Valuable } from '../components';
 
 /**
@@ -22,14 +23,14 @@ export class Engine implements Service {
     private readonly _runners: Map<string, Runner> = new Map();
     // Chú thích: Một hàng đợi private, chứa các 'Entity' ID sẵn sàng để được thực thi.
     private _queue: Entity[] = [];
-    // Chú thích: Một Map private, theo dõi các entity đang ở trạng thái PENDING (chờ một tác vụ bất đồng bộ hoàn thành).
-    private _pending: Map<Entity, any> = new Map();
+    // Chú thích: Một Map private, theo dõi các entity đang ở trạng thái PENDING. Dùng 'unknown' cho an toàn kiểu.
+    private _pending: Map<Entity, unknown> = new Map();
 
     /**
      * @name register
      * @method
      * @description Đăng ký một Runner mới với engine.
-     * @param {string} name - Tên định danh của runner (phải khớp với giá trị trong Executableable.runner).
+     * @param {string} name - Tên định danh của runner.
      * @param {Runner} runner - Thể hiện của runner.
      */
     public register(name: string, runner: Runner): void {
@@ -40,69 +41,56 @@ export class Engine implements Service {
      * @name start
      * @method
      * @description Bắt đầu một phiên mô phỏng mới từ đầu.
-     * @param {Context} context - Context của ứng dụng.
+     * @param {Context} _context - Context của ứng dụng (được thêm tiền tố _ vì chưa dùng trong bản skeleton).
      */
-    public start(context: Context): void {
+    public start(_context: Context): void {
         this._queue = [];
         this._pending.clear();
-        // TODO: Tìm các node bắt đầu thực sự (ví dụ: các node không có kết nối đầu vào) và thêm chúng vào hàng đợi.
-        // Tạm thời, chúng ta có thể thêm một node cụ thể để test.
+        // TODO: Tìm các node bắt đầu thực sự và thêm chúng vào hàng đợi.
     }
 
     /**
      * @name step
      * @method
-     * @description Thực hiện một bước trong quá trình mô phỏng: lấy một entity từ hàng đợi và thực thi nó.
+     * @description Thực hiện một bước trong quá trình mô phỏng.
      * @param {Context} context - Context của ứng dụng.
      */
     public step(context: Context): void {
-        // Nếu không có gì trong hàng đợi, không làm gì cả.
         if (this._queue.length === 0) {
             return;
         }
 
-        // Lấy entity đầu tiên ra khỏi hàng đợi.
         const entity = this._queue.shift()!;
-        // Lấy các component cần thiết từ entity.
         const executable = context.get(entity, Executableable);
         const stateable = context.get(entity, Stateable);
 
-        // Nếu entity không thể thực thi hoặc không có trạng thái, bỏ qua.
         if (!executable || !stateable) {
             return;
         }
 
-        // Tìm runner tương ứng.
         const runner = this._runners.get(executable.runner);
-        // Nếu không tìm thấy runner, báo lỗi.
         if (!runner) {
             stateable.state = 'failed';
             stateable.error = `Runner "${executable.runner}" không tồn tại.`;
             return;
         }
 
-        // Thực thi và cập nhật trạng thái.
         stateable.state = 'running';
         const status = runner.execute(context, entity);
         stateable.state = status.toString().toLowerCase();
 
-        // Nếu thành công, tìm các node tiếp theo để thêm vào hàng đợi.
         if (status === Status.SUCCESS) {
             this.enqueueNext(context, entity);
         } else if (status === Status.PENDING) {
-            // Nếu đang chờ, thêm vào danh sách pending.
             this._pending.set(entity, {});
         }
     }
 
     // Chú thích: Phương thức private để tìm và thêm các node tiếp theo vào hàng đợi.
-    private enqueueNext(context: Context, currentEntity: Entity): void {
+    private enqueueNext(_context: Context, _currentEntity: Entity): void {
         // TODO: Triển khai logic duyệt đồ thị phức tạp.
-        // 1. Lấy Valuable.outputs từ currentEntity.
-        // 2. Tìm tất cả các entity Linkable có source là currentEntity.
-        // 3. Với mỗi link, lấy target entity.
-        // 4. Lấy Valuable.inputs của target entity và cập nhật chúng với outputs từ source.
-        // 5. Thêm target entity vào hàng đợi _queue.
+        // Các biến được thêm tiền tố gạch dưới vì chúng sẽ được sử dụng khi logic được triển khai.
+        // Lấy Valuable và Linkable để tìm các node tiếp theo.
         console.warn('Engine.enqueueNext() chưa được triển khai.');
     }
 
@@ -111,23 +99,19 @@ export class Engine implements Service {
      * @method
      * @description Tiếp tục thực thi một entity bất đồng bộ đã hoàn thành.
      * @param {Context} context - Context của ứng dụng.
-     * @param {Entity} entity - Entity đã hoàn thành tác vụ bất đồng bộ.
-     * @param {any} outcome - Kết quả từ tác vụ bất đồng bộ.
+     * @param {Entity} entity - Entity đã hoàn thành tác vụ.
+     * @param {unknown} _outcome - Kết quả từ tác vụ (dùng 'unknown' cho an toàn kiểu).
      */
-    public resume(context: Context, entity: Entity, outcome: any): void {
-        // Nếu entity không có trong danh sách pending, bỏ qua.
+    public resume(context: Context, entity: Entity, _outcome: unknown): void {
         if (!this._pending.has(entity)) {
             return;
         }
-        // Xóa entity khỏi danh sách pending.
         this._pending.delete(entity);
-        // Lấy component trạng thái.
         const stateable = context.get(entity, Stateable);
         if (stateable) {
-            // TODO: Xử lý 'outcome' để quyết định SUCCESS hay FAILURE.
+            // TODO: Xử lý '_outcome' để quyết định SUCCESS hay FAILURE.
             stateable.state = 'success';
         }
-        // Tìm các node tiếp theo để thực thi.
         this.enqueueNext(context, entity);
     }
 }

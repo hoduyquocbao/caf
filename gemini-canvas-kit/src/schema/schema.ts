@@ -52,18 +52,13 @@ export class Schema implements Service {
      * @method
      * @description Kiểm tra xem trạng thái hiện tại của 'Context' có tuân thủ tất cả các quy tắc trong schema hay không.
      * Đây là một phương thức quan trọng nhưng phức tạp, hiện tại chỉ là một placeholder.
-     * @param {Context} context - Context chứa trạng thái của ứng dụng cần kiểm tra.
+     * @param {Context} _context - Context chứa trạng thái của ứng dụng cần kiểm tra (được thêm tiền tố _ vì chưa dùng).
      * @returns {boolean} - True nếu hợp lệ, false nếu có vi phạm.
      */
-    public validate(context: Context): boolean {
+    public validate(_context: Context): boolean {
         // TODO: Triển khai logic kiểm tra toàn diện.
-        // Logic này sẽ bao gồm:
-        // 1. Lặp qua tất cả các entity có component 'Dataable'.
-        // 2. Với mỗi entity, kiểm tra xem 'type' của nó có tồn tại trong `this._definitions` hay không.
-        // 3. Nếu type tồn tại, xác thực các 'properties' của nó dựa trên định nghĩa.
-        // 4. Lặp qua tất cả các entity có component 'Linkable'.
-        // 5. Với mỗi link, kiểm tra xem kết nối giữa 'source' và 'target' có được phép bởi một quy tắc trong `this._rules` hay không.
-        // 6. Kiểm tra các quy tắc về bản số (cardinality).
+        // Logic này sẽ bao gồm việc lặp qua các entity và kiểm tra chúng dựa trên
+        // _definitions và _rules.
 
         // Ghi một cảnh báo ra console để cho biết chức năng này chưa được triển khai đầy đủ.
         console.warn('Schema.validate() is not fully implemented.');

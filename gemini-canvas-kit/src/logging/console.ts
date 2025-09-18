@@ -21,16 +21,16 @@ export class Console implements Logger, Service {
      * @description Triển khai phương thức ghi log, ánh xạ các 'Level' tới các phương thức console tương ứng.
      * @param {Level} level - Cấp độ nghiêm trọng của thông điệp.
      * @param {string} message - Nội dung chính của thông điệp.
-     * @param {any[]} [args] - Các tham số hoặc đối tượng bổ sung tùy chọn để ghi kèm, hữu ích cho việc gỡ lỗi.
+     * @param {unknown[]} [args] - Các tham số hoặc đối tượng bổ sung tùy chọn để ghi kèm, sử dụng 'unknown' để an toàn kiểu.
      */
-    public log(level: Level, message: string, ...args: any[]): void {
+    public log(level: Level, message: string, ...args: unknown[]): void {
         // Tạo một chuỗi định dạng cho phần đầu của thông điệp log, bao gồm cả timestamp và cấp độ.
         const output = `[${new Date().toISOString()}] [${level}] ${message}`;
 
         // Sử dụng một câu lệnh switch để gọi phương thức console phù hợp với cấp độ log.
         // Việc này giúp tận dụng các biểu tượng và bộ lọc màu sắc riêng của trình duyệt cho từng cấp độ.
         switch (level) {
-            // Đối với DEBUG, sử dụng console.debug (hoặc console.log nếu không có).
+            // Đối với DEBUG, sử dụng console.debug.
             case Level.DEBUG:
                 // Ghi log gỡ lỗi.
                 console.debug(output, ...args);

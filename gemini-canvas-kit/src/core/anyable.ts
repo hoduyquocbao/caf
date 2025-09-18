@@ -14,4 +14,5 @@
  * This acts as a constraint for generic types in the Context class.
  * Trong TypeScript, một interface rỗng hoạt động như một "marker" hiệu quả.
  */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface Anyable {}

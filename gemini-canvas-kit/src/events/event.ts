@@ -16,17 +16,17 @@ export class Event {
     public readonly name: string;
 
     // Chú thích: Thuộc tính chỉ đọc, là tải trọng (payload) của sự kiện.
-    // Đây là một cấu trúc dữ liệu chứa thông tin chi tiết về sự kiện.
-    // Kiểu 'any' được sử dụng để mang lại sự linh hoạt tối đa cho các loại sự kiện khác nhau.
-    public readonly data: any;
+    // Sử dụng 'unknown' thay vì 'any' để buộc người tiêu thụ sự kiện phải kiểm tra kiểu
+    // trước khi sử dụng dữ liệu, tăng cường an toàn kiểu.
+    public readonly data: unknown;
 
     /**
      * @constructor
      * @description Hàm khởi tạo của lớp Event.
      * @param {string} name - Tên định danh của sự kiện.
-     * @param {any} [data={}] - Dữ liệu của sự kiện, mặc định là một đối tượng rỗng.
+     * @param {unknown} [data={}] - Dữ liệu của sự kiện, mặc định là một đối tượng rỗng.
      */
-    constructor(name: string, data: any = {}) {
+    constructor(name: string, data: unknown = {}) {
         // Gán giá trị cho tên sự kiện.
         this.name = name;
         // Gán giá trị cho dữ liệu sự kiện.
