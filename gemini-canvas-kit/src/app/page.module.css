@@ -1,0 +1,33 @@
+/* Chú thích: File này chứa các style module cho component trang chủ. */
+
+/*
+  Chú thích: Style cho thẻ <main>, là container chính của trang.
+  - display: flex: Sử dụng Flexbox để căn chỉnh nội dung.
+  - flex-direction: column: Sắp xếp các phần tử con theo chiều dọc.
+  - justify-content: center: Căn giữa các phần tử con theo chiều dọc.
+  - align-items: center: Căn giữa các phần tử con theo chiều ngang.
+  - padding: 2rem: Thêm một khoảng đệm xung quanh nội dung.
+  - min-height: 100vh: Đảm bảo container chiếm ít nhất toàn bộ chiều cao của màn hình.
+  - background-color: #f0f0f0: Đặt màu nền xám nhạt cho trang.
+*/
+.main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  min-height: 100vh;
+  background-color: #f0f0f0;
+}
+
+/*
+  Chú thích: Style cho phần tử <canvas>.
+  - border: 1px solid #333: Thêm một đường viền màu xám đậm để dễ dàng nhìn thấy ranh giới của canvas.
+  - background-color: #ffffff: Đặt màu nền trắng cho vùng vẽ.
+  - box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1): Thêm một bóng đổ nhẹ để tạo hiệu ứng chiều sâu.
+*/
+.canvas {
+  border: 1px solid #333;
+  background-color: #ffffff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
