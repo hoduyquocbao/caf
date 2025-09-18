@@ -1,47 +1,45 @@
-// Chú thích: File này định nghĩa lớp 'Quadtree', một triển khai cụ thể của giao thức 'Index'.
+// Chú thích: File này định nghĩa lớp 'Quadtree', một triển khai cụ thể của giao thức 'Indexable'.
 // Quadtree là một cấu trúc dữ liệu dạng cây, được sử dụng để phân chia không gian 2D
 // thành các vùng đệ quy, cho phép thực hiện các truy vấn không gian một cách hiệu quả.
 
 // Nhập các thành phần cần thiết từ các module khác.
-import { Entity } from '../core/entity'; // Nhập 'Entity' để định danh đối tượng.
-import { Index, Rectangle } from './index'; // Nhập giao thức 'Index' và interface 'Rectangle'.
+import { Entity } from '../core/entity';
+// Nhập các protocol đã được đổi tên từ file protocol.
+import { Indexable, Region } from './protocol';
 
 /**
  * @name intersects
  * @function
- * @description Hàm tiện ích để kiểm tra xem hai hình chữ nhật có giao nhau hay không.
- * Đây là một hàm độc lập vì 'Rectangle' là một interface và không thể có phương thức riêng.
- * @param {Rectangle} a - Hình chữ nhật thứ nhất.
- * @param {Rectangle} b - Hình chữ nhật thứ hai.
+ * @description Hàm tiện ích để kiểm tra xem hai vùng hình chữ nhật có giao nhau hay không.
+ * @param {Region} a - Vùng thứ nhất.
+ * @param {Region} b - Vùng thứ hai.
  * @returns {boolean} - True nếu chúng giao nhau, ngược lại là false.
  */
-function intersects(a: Rectangle, b: Rectangle): boolean {
-    // Logic kiểm tra không giao nhau: một hình nằm hoàn toàn bên trái, phải, trên, hoặc dưới hình kia.
-    const noOverlap = b.x > a.x + a.width ||  // b nằm hoàn toàn bên phải a
-                      b.x + b.width < a.x ||   // b nằm hoàn toàn bên trái a
-                      b.y > a.y + a.height || // b nằm hoàn toàn bên dưới a
-                      b.y + b.height < a.y;    // b nằm hoàn toàn bên trên a
-    // Nếu không có trường hợp "không giao nhau" nào đúng, thì chúng phải giao nhau.
+function intersects(a: Region, b: Region): boolean {
+    const noOverlap = b.x > a.x + a.width ||
+                      b.x + b.width < a.x ||
+                      b.y > a.y + a.height ||
+                      b.y + b.height < a.y;
     return !noOverlap;
 }
 
 /**
  * @name Quadtree
  * @class
- * @implements {Index}
- * @description Một lớp triển khai cấu trúc dữ liệu Quadtree để quản lý và truy vấn các đối tượng trong không gian 2D.
+ * @implements {Indexable}
+ * @description Một lớp triển khai cấu trúc dữ liệu Quadtree.
  */
-export class Quadtree implements Index {
-    // Chú thích: Hộp giới hạn hình chữ nhật xác định không gian mà Quadtree này quản lý.
-    private boundary: Rectangle;
-    // Chú thích: Số lượng đối tượng tối đa mà một node có thể chứa trước khi nó phải phân chia.
+export class Quadtree implements Indexable {
+    // Hộp giới hạn của Quadtree này.
+    private boundary: Region;
+    // Sức chứa của một node.
     private capacity: number;
-    // Chú thích: Một mảng chứa các entity và hộp giới hạn của chúng được lưu trữ trong node này.
-    private entities: { entity: Entity; bounds: Rectangle }[] = [];
-    // Chú thích: Cờ boolean cho biết node này đã được phân chia thành 4 node con hay chưa.
+    // Mảng chứa các đối tượng trong node này.
+    private entities: { entity: Entity; bounds: Region }[] = [];
+    // Cờ báo hiệu node đã được chia nhỏ.
     private divided: boolean = false;
 
-    // Chú thích: Bốn node con, đại diện cho 4 góc phần tư.
+    // Bốn node con.
     private northwest: Quadtree | undefined;
     private northeast: Quadtree | undefined;
     private southwest: Quadtree | undefined;
@@ -49,56 +47,48 @@ export class Quadtree implements Index {
 
     /**
      * @constructor
-     * @param {Rectangle} boundary - Hộp giới hạn của node quadtree này.
-     * @param {number} capacity - Số lượng entity tối đa mà node có thể chứa.
+     * @param {Region} boundary - Hộp giới hạn của node.
+     * @param {number} capacity - Sức chứa của node.
      */
-    constructor(boundary: Rectangle, capacity: number) {
+    constructor(boundary: Region, capacity: number) {
         this.boundary = boundary;
         this.capacity = capacity;
     }
 
-    // Chú thích: Phương thức private để phân chia node hiện tại thành 4 node con.
+    // Phương thức chia node thành 4 node con.
     private subdivide(): void {
         const { x, y, width, height } = this.boundary;
         const hw = width / 2;
         const hh = height / 2;
 
-        // Tạo và khởi tạo 4 node con với các hộp giới hạn tương ứng.
         this.northwest = new Quadtree({ x: x, y: y, width: hw, height: hh }, this.capacity);
         this.northeast = new Quadtree({ x: x + hw, y: y, width: hw, height: hh }, this.capacity);
         this.southwest = new Quadtree({ x: x, y: y + hh, width: hw, height: hh }, this.capacity);
         this.southeast = new Quadtree({ x: x + hw, y: y + hh, width: hw, height: hh }, this.capacity);
 
-        // Đánh dấu node đã được phân chia.
         this.divided = true;
 
-        // Chuyển các entity hiện có của node này xuống các node con phù hợp.
         for (const item of this.entities) {
             this.insert(item.entity, item.bounds);
         }
-        // Xóa danh sách entity của node này.
         this.entities = [];
     }
 
     /** @inheritdoc */
-    public insert(entity: Entity, bounds: Rectangle): void {
-        // Nếu hộp giới hạn của entity không giao với ranh giới của node này, bỏ qua.
+    public insert(entity: Entity, bounds: Region): void {
         if (!intersects(this.boundary, bounds)) {
             return;
         }
 
-        // Nếu node này chưa đầy và chưa được phân chia, thêm entity vào đây.
         if (this.entities.length < this.capacity && !this.divided) {
             this.entities.push({ entity, bounds });
             return;
         }
 
-        // Nếu node chưa được phân chia (nhưng đã đầy), thì tiến hành phân chia.
         if (!this.divided) {
             this.subdivide();
         }
 
-        // Sau khi phân chia, chèn entity vào các node con (nó sẽ chỉ được thêm vào các node con có giao nhau).
         this.northwest!.insert(entity, bounds);
         this.northeast!.insert(entity, bounds);
         this.southwest!.insert(entity, bounds);
@@ -106,22 +96,19 @@ export class Quadtree implements Index {
     }
 
     /** @inheritdoc */
-    public query(region: Rectangle): Entity[] {
+    public query(region: Region): Region[] {
         let found: Entity[] = [];
 
-        // Nếu vùng truy vấn không giao với ranh giới của node này, không cần tìm kiếm thêm.
         if (!intersects(this.boundary, region)) {
             return found;
         }
 
-        // Kiểm tra các entity trong node hiện tại.
         for (const item of this.entities) {
             if (intersects(item.bounds, region)) {
                 found.push(item.entity);
             }
         }
 
-        // Nếu node này đã được phân chia, tiếp tục truy vấn xuống các node con.
         if (this.divided) {
             found = found.concat(this.northwest!.query(region));
             found = found.concat(this.northeast!.query(region));
@@ -129,16 +116,13 @@ export class Quadtree implements Index {
             found = found.concat(this.southeast!.query(region));
         }
 
-        // Trả về danh sách các entity đã tìm thấy (loại bỏ trùng lặp nếu có).
         return [...new Set(found)];
     }
 
     /** @inheritdoc */
     public remove(entity: Entity): void {
-        // Lọc ra entity cần xóa khỏi danh sách của node hiện tại.
         this.entities = this.entities.filter(item => item.entity !== entity);
 
-        // Nếu node đã được phân chia, tiếp tục xóa entity khỏi các node con.
         if (this.divided) {
             this.northwest!.remove(entity);
             this.northeast!.remove(entity);
@@ -149,11 +133,8 @@ export class Quadtree implements Index {
 
     /** @inheritdoc */
     public clear(): void {
-        // Xóa danh sách entity của node hiện tại.
         this.entities = [];
-        // Đặt lại trạng thái chưa phân chia.
         this.divided = false;
-        // Xóa các node con.
         this.northwest = undefined;
         this.northeast = undefined;
         this.southwest = undefined;

@@ -1,20 +1,18 @@
-// Chú thích: File này định nghĩa Giao thức (Protocol) 'Mode'.
-// 'Mode' đại diện cho một trạng thái tương tác của người dùng (ví dụ: chế độ 'chọn',
-// chế độ 'di chuyển', chế độ 'tạo kết nối'). Bằng cách sử dụng một máy trạng thái
-// với các 'Mode' khác nhau, hệ thống có thể xử lý các đầu vào của người dùng
-// một cách có tổ chức và theo ngữ cảnh, tránh các logic if/else phức tạp.
+// Chú thích: File này định nghĩa Giao thức (Protocol) 'Switchable'.
+// 'Switchable' đại diện cho một trạng thái tương tác của người dùng (trước đây gọi là 'Mode').
+// Tên 'Switchable' được chọn để tuân thủ quy tắc hậu tố '-able' và mô tả khả năng
+// được 'switch' (chuyển đổi) bởi Interaction Manager.
 
 // Nhập các thành phần cần thiết từ các module khác.
-import { Context } from '../core/context'; // Nhập 'Context' để các phương thức của mode có thể truy cập trạng thái ứng dụng.
-import { Event } from '../events/event';   // Nhập lớp 'Event' thực sự từ module 'events'.
+import { Context } from '../core/context';
+import { Event } from '../events/event';
 
 /**
- * @name Mode
+ * @name Switchable
  * @interface
- * @description Một giao thức định nghĩa giao diện chung cho một chế độ tương tác,
- * bao gồm các phương thức vòng đời ('enter', 'exit') và các phương thức xử lý sự kiện.
+ * @description Một giao thức định nghĩa giao diện chung cho một chế độ tương tác có thể chuyển đổi.
  */
-export interface Mode {
+export interface Switchable {
     /**
      * @name enter
      * @method

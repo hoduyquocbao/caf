@@ -1,24 +1,19 @@
-// Chú thích: File này định nghĩa lớp 'Canvas'.
-// 'Canvas' là một lớp triển khai cụ thể của giao thức 'Renderer',
-// sử dụng API của HTML5 Canvas để thực hiện các thao tác vẽ.
-// Nó dịch các lời gọi API trừu tượng và an toàn về kiểu từ 'Renderer'
-// thành các lệnh gọi Canvas 2D API cụ thể.
+// Chú thích: File này định nghĩa lớp 'Canvas', một triển khai cụ thể của giao thức 'Renderable'.
+// Phiên bản này được cập nhật để tuân thủ quy tắc đặt tên biến đơn từ lowercase.
 
 // Nhập các thành phần cần thiết.
-import { Renderer, ShapeData, PathData, TextData, ImageData } from './renderer'; // Nhập giao thức và các kiểu dữ liệu mới.
+import { Renderable, ShapeData, PathData, TextData, ImageData } from './renderable';
 import { Matrix } from '../utilities/matrix';
 import { Style } from '../assets/style';
 
 /**
  * @name Canvas
  * @class
- * @implements {Renderer}
+ * @implements {Renderable}
  * @description Một lớp renderer cụ thể cho HTML5 Canvas.
  */
-export class Canvas implements Renderer {
-    // Chú thích: Tham chiếu private đến phần tử DOM <canvas>.
+export class Canvas implements Renderable {
     private readonly _element: HTMLCanvasElement;
-    // Chú thích: Tham chiếu private đến đối tượng context 2D của canvas.
     private readonly _context: CanvasRenderingContext2D;
 
     /** @constructor */
@@ -36,12 +31,10 @@ export class Canvas implements Renderer {
         this._context.clearRect(0, 0, this._element.width, this._element.height);
     }
 
-    // Chú thích: Phương thức private để áp dụng ma trận biến đổi vào context.
     private applyTransform(transform: Matrix): void {
         this._context.setTransform(transform.a, transform.b, transform.c, transform.d, transform.e, transform.f);
     }
 
-    // Chú thích: Phương thức private để áp dụng style vào context.
     private applyStyle(style: Style): void {
         this._context.fillStyle = style.fill.toString();
         this._context.strokeStyle = style.stroke.toString();
@@ -49,9 +42,13 @@ export class Canvas implements Renderer {
     }
 
     /** @inheritdoc */
-    public path(_data: PathData, _transform: Matrix, _style: Style): void {
-        // TODO: Triển khai logic vẽ đường dẫn (path).
-        // Sử dụng tiền tố gạch dưới (_) cho các tham số chưa dùng để tránh lỗi lint.
+    public path(data: PathData, transform: Matrix, style: Style): void {
+        this._context.save();
+        this.applyTransform(transform);
+        this.applyStyle(style);
+        const path = new Path2D(data);
+        this._context.stroke(path);
+        this._context.restore();
     }
 
     /** @inheritdoc */
@@ -60,15 +57,12 @@ export class Canvas implements Renderer {
         this.applyTransform(transform);
         this.applyStyle(style);
 
-        // Sử dụng switch (hoặc if/else) để xử lý các loại hình dạng khác nhau.
         switch (data.type) {
             case 'rectangle':
-                // Vẽ hình chữ nhật.
-                this._context.fillRect(0, 0, data.width, data.height);
-                this._context.strokeRect(0, 0, data.width, data.height);
+                this._context.fillRect(-data.width / 2, -data.height / 2, data.width, data.height);
+                this._context.strokeRect(-data.width / 2, -data.height / 2, data.width, data.height);
                 break;
             case 'circle':
-                // Vẽ hình tròn.
                 this._context.beginPath();
                 this._context.arc(0, 0, data.radius, 0, Math.PI * 2);
                 this._context.fill();
@@ -80,8 +74,21 @@ export class Canvas implements Renderer {
     }
 
     /** @inheritdoc */
-    public text(_data: TextData, _transform: Matrix, _style: Style): void {
-        // TODO: Triển khai logic vẽ văn bản.
+    public text(data: TextData, transform: Matrix, style: Style): void {
+        this._context.save();
+        this.applyTransform(transform);
+        this.applyStyle(style);
+
+        const size = data.size ?? 12; // 'fontSize' -> 'size'
+        const font = data.font ?? 'sans-serif'; // 'fontFace' -> 'font'
+        this._context.font = `${size}px ${font}`;
+
+        this._context.textAlign = 'center';
+        this._context.textBaseline = 'middle';
+
+        this._context.fillText(data.content, 0, 0);
+
+        this._context.restore();
     }
 
     /** @inheritdoc */
